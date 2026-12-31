@@ -126,19 +126,21 @@ func (r *Ring[T]) At(n int) *Ring[T] {
 		return nil
 	}
 
+	step := 1
 	next := (*Ring[T]).Next
 	if n < 0 {
-		n = -n
+		step = -1
 		next = (*Ring[T]).Prev
 	}
 
+	// Advance the offset toward zero without negating the minimum int.
 	cur := r
-	for n > 0 {
+	for n != 0 {
 		cur = next(cur)
 		if cur == r {
 			return nil
 		}
-		n--
+		n -= step
 	}
 	return cur
 }
