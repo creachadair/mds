@@ -92,11 +92,14 @@ func Split(s, sep string) []string {
 // is necessary, use [CompareNaturalStrict].
 func CompareNatural(a, b string) int {
 	for a != "" && b != "" {
-		va, ra, aok := parseInt(a)
-		vb, rb, bok := parseInt(b)
+		va, ra, aok := parseDigits(a)
+		vb, rb, bok := parseDigits(b)
 
 		if aok && bok {
 			// Both begin with runs of digits, compare them numerically.
+			if c := cmp.Compare(len(va), len(vb)); c != 0 {
+				return c
+			}
 			if c := cmp.Compare(va, vb); c != 0 {
 				return c
 			}
@@ -132,16 +135,15 @@ func CompareNaturalStrict(a, b string) int {
 	return c
 }
 
-// parseInt reports whether s begins with a run of one or more decimal digits,
-// and if so returns the value of that run, along with the unconsumed tail of
-// the string.
-func parseInt(s string) (int, string, bool) {
-	var i, v int
+// parseDigits splits off the initial run of decimal digits. The returned
+// prefix omits leading zeroes, and the boolean reports whether any digits
+// were present before trimming.
+func parseDigits(s string) (string, string, bool) {
+	var i int
 	for i < len(s) && isDigit(s[i]) {
-		v = (v * 10) + int(s[i]-'0')
 		i++
 	}
-	return v, s[i:], i > 0
+	return strings.TrimLeft(s[:i], "0"), s[i:], i > 0
 }
 
 // parseStr returns the longest prefix of s not containing decimal digits,
