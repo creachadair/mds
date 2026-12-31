@@ -136,6 +136,8 @@ func (q *Queue[T]) Pop() (T, bool) {
 		return zero, false
 	}
 	out := q.vs[q.head]
+	var zero T
+	q.vs[q.head] = zero
 	q.n--
 	if q.n == 0 {
 		q.head = 0 // reset to initial conditions
@@ -157,6 +159,8 @@ func (q *Queue[T]) PopLast() (T, bool) {
 		pos -= len(q.vs)
 	}
 	out := q.vs[pos]
+	var zero T
+	q.vs[pos] = zero
 	q.n--
 	if q.n == 0 {
 		q.head = 0 // reset to initial conditions
