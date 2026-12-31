@@ -146,6 +146,14 @@ func TestCompareNatural(t *testing.T) {
 		{"a25b", "a21b", 1, 1},
 		{"a025b", "a25b", 0, 1},
 
+		// Runs that do not fit in a machine integer.
+		{"a9223372036854775807", "a9223372036854775808", -1, -1},
+		{"a18446744073709551616", "a0", 1, 1},
+		{"a99999999999999999999", "a100000000000000000000", -1, -1},
+		{"a00018446744073709551616", "a18446744073709551616", 0, 1},
+		{"a00018446744073709551616x2", "a18446744073709551616x10", -1, -1},
+		{"a000", "a0", 0, 1},
+
 		// Non-matching types compare lexicographically.
 		// Note it is not possible for these to be equal.
 		{"123", "a", -1, -1},     // because 'a' > '1'
