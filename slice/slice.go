@@ -185,11 +185,11 @@ func Chunks[T any, Slice ~[]T](vs Slice, n int) iter.Seq[Slice] {
 // input. The slices returned share storage with the input. If n > len(vs), the
 // number of batches is capped at len(vs); otherwise exactly n are constructed.
 //
-// Batches will panic if n < 0. If n == 0 Batches yields no batches.
+// Batches will panic if n < 0. If n == 0 or vs is empty, Batches yields no batches.
 func Batches[T any, Slice ~[]T](vs Slice, n int) iter.Seq[Slice] {
 	if n < 0 {
 		panic("n out of range")
-	} else if n == 0 {
+	} else if n == 0 || len(vs) == 0 {
 		return func(func(Slice) bool) {}
 	} else if n > len(vs) {
 		n = len(vs)

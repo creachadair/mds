@@ -257,6 +257,17 @@ func TestBatches(t *testing.T) {
 	t.Logf("OK n<0: %v", mtest.MustPanic(t, func() { slice.Batches(input, -1) }))
 }
 
+func TestBatchesEmpty(t *testing.T) {
+	for _, input := range [][]int{nil, {}} {
+		for _, n := range []int{0, 1, 5} {
+			if got := slices.Collect(slice.Batches(input, n)); len(got) != 0 {
+				t.Errorf("Batches(%v, %d): got %v, want no batches", input, n, got)
+			}
+		}
+	}
+	t.Logf("OK n<0: %v", mtest.MustPanic(t, func() { slice.Batches([]int(nil), -1) }))
+}
+
 func TestHead(t *testing.T) {
 	tests := []struct {
 		input string
