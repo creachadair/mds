@@ -3,6 +3,7 @@
 package ring_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/creachadair/mds/internal/mdtest"
@@ -114,5 +115,10 @@ func TestRing(t *testing.T) {
 		checkPeek(6, "species", true)
 		checkPeek(7, "", false)
 		checkPeek(-10, "", false)
+		checkPeek(math.MinInt, "", false)
+		checkPeek(math.MaxInt, "", false)
+		if got := r.At(math.MinInt); got != nil {
+			t.Errorf("At(math.MinInt): got %v, want nil", got)
+		}
 	})
 }
