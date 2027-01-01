@@ -25,7 +25,7 @@ func (p *Patch) Format(w io.Writer, f FormatFunc) error { return f(w, p.Chunks, 
 
 // ReadGitPatch reads a sequence of unified diff [patches] in the format
 // produced by "git diff -p" with default settings. The commit metadata and
-// header lines are ignored.
+// header lines and annotations about missing final newlines are ignored.
 //
 // [patches]: https://git-scm.com/docs/diff-format#generate_patch_text_with_p
 func ReadGitPatch(r io.Reader) ([]*Patch, error) {
@@ -69,7 +69,8 @@ func ReadGitPatch(r io.Reader) ([]*Patch, error) {
 	}
 }
 
-// ReadUnified reads a unified diff patch from r.
+// ReadUnified reads a unified diff patch from r. Like [ReadGitPatch], it
+// discards annotations about a missing newline at the end of a file.
 func ReadUnified(r io.Reader) (*Patch, error) {
 	rd := &diffReader{br: bufio.NewReader(r)}
 	if err := readUnified(rd); err != nil {
@@ -250,6 +251,10 @@ nextLine:
 			return err
 		} else if line == "" {
 			return fmt.Errorf("line %d: unexpected blank line", r.ln)
+		}
+		// The missing-newline marker carries no text into either side of a chunk.
+		if line == "\\ No newline at end of file" {
+			continue
 		}
 		switch line[0] {
 		case ' ': // context

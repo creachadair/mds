@@ -5,6 +5,7 @@ package mdiff_test
 import (
 	"bytes"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -293,6 +294,61 @@ func TestRead(t *testing.T) {
 				t.Errorf("Git patch output (-got, +want):\n%s", diff)
 			}
 		})
+	})
+}
+
+func TestReadMissingFinalNewline(t *testing.T) {
+	const patch = "--- a/file\n+++ b/file\n@@ -1 +1 @@\n" +
+		"-old\n\\ No newline at end of file\n" +
+		"+\\ No newline at end of file\n\\ No newline at end of file"
+	const other = "--- a/other\n+++ b/other\n@@ -1 +1 @@\n-old\n+new\n"
+
+	checkFileEdits := func(t *testing.T, p *mdiff.Patch) {
+		t.Helper()
+		if len(p.Chunks) != 1 {
+			t.Fatalf("Got %d chunks, want 1", len(p.Chunks))
+		}
+		edits := p.Chunks[0].Edits
+		if len(edits) != 2 {
+			t.Fatalf("Got %d edits, want 2", len(edits))
+		}
+		if want := []string{"old"}; !slices.Equal(edits[0].X, want) {
+			t.Errorf("Removed lines: got %q, want %q", edits[0].X, want)
+		}
+		if want := []string{"\\ No newline at end of file"}; !slices.Equal(edits[1].Y, want) {
+			t.Errorf("Added lines: got %q, want %q", edits[1].Y, want)
+		}
+	}
+
+	t.Run("Unified", func(t *testing.T) {
+		p, err := mdiff.ReadUnified(strings.NewReader(patch))
+		if err != nil {
+			t.Fatal(err)
+		}
+		checkFileEdits(t, p)
+	})
+
+	t.Run("Git", func(t *testing.T) {
+		input := "diff --git a/file b/file\n" + patch + "\n" +
+			"diff --git a/other b/other\n" + other
+		ps, err := mdiff.ReadGitPatch(strings.NewReader(input))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(ps) != 2 {
+			t.Fatalf("Got %d patches, want 2", len(ps))
+		}
+		checkFileEdits(t, ps[0])
+		if got := ps[1].FileInfo.Right; got != "b/other" {
+			t.Errorf("Second patch: got %q, want b/other", got)
+		}
+	})
+
+	t.Run("Other annotations still error", func(t *testing.T) {
+		_, err := mdiff.ReadUnified(strings.NewReader(other + "\\ An unknown annotation\n"))
+		if err == nil || !strings.Contains(err.Error(), "unexpected prefix") {
+			t.Errorf("Got error %v, want unexpected prefix", err)
+		}
 	})
 }
 
